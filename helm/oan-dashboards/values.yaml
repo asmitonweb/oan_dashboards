@@ -29,6 +29,25 @@ dashboardServices:
   LIVESTOCK_REGISTRY_DASHBOARD_API_URL: http://livestock-registry-dashboard-api.live
   CROPSOWN_REGISTRY_DASHBOARD_API_URL: http://cropsown-registry-dashboard-api.crop
 
+# Master Data Service base URL: the only source of map boundaries
+# (MASTER_DATA_URL). In-cluster Service of the commons release.
+masterData:
+  url: http://commons-services-master-data-api.commons
+
+# Service-to-service authentication to the registry dashboard services (their
+# AUTH_ENABLED=true / AUTH_ROLE=charts:read). On: the gateway sends a
+# client-credentials token of its own Keycloak client. Create that client once
+# per cluster with iam/keycloak-setup.mjs (docs/deployment.md); the deploy
+# identity cannot read Secrets in commons, so the release only references the
+# Secret.
+dashboardApiAuth:
+  enabled: false
+  tokenUrl: ""          # https/http .../realms/<realm>/protocol/openid-connect/token
+  clientId: oan-dashboards
+  clientSecret:
+    name: oan-dashboards-client
+    key: client-secret
+
 # Seconds a dashboard service response is cached (and the warm-up interval).
 cacheTtlSeconds: 900
 
