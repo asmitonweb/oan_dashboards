@@ -100,6 +100,5 @@ lib/                    transitional SQL catalogue, database pools, formatting
 server/                 Elysia BFF, dashboard service map and cache
 instrumentation.ts      server start-up hook (service cache warm-up)
 data/, scripts/         sample data and loaders for the transitional database
-public/maps/            Brotli-compressed TopoJSON boundaries
 docs/                   documentation
 ```

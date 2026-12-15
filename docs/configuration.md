@@ -27,6 +27,13 @@ reads its base URL from its own variable.
 | `CROPSOWN_REGISTRY_DASHBOARD_API_URL` | Crop sown registry | `http://cropsown-registry-dashboard-api.crop` (in-cluster) |
 | *one variable per additional registry service* | as declared in `DASHBOARD_SERVICES` | |
 
+| Variable | Meaning |
+| --- | --- |
+| `DASHBOARD_API_AUTH` | `client-credentials` sends a Keycloak token on every service call; unset or `none` sends none |
+| `OIDC_TOKEN_URL` | Token endpoint of the realm the services trust (required with `client-credentials`) |
+| `DASHBOARD_CLIENT_ID` / `DASHBOARD_CLIENT_SECRET` | The gateway's Keycloak client; its service account needs role `charts:read` on each service's client |
+| `MASTER_DATA_URL` | Master Data base URL; map boundaries come from its `/public/geography/levels/<level>/boundaries.geojson` (`MASTER_DATA_CACHE_SECONDS`, default 3600) |
+
 - The URL must be reachable from the dashboards server. It is not used by browsers.
 - If a service's variable is not set, its charts report an error and the rest of the dashboards
   keep working. The crop and livestock views are offered only when their service's variable is set;
