@@ -6,7 +6,7 @@ import { validateFilters, ChartFilters as ServiceChartFilters } from '@/lib/char
 import { CHART_QUERIES, ChartFilters } from '@/lib/chart-queries'
 import { pool, farmerPool } from '@/lib/database'
 import type { Context } from 'elysia'
-import { getServiceChart, serviceConfigured, serviceForChart } from './dashboard-services'
+import { defaultChartNames, getServiceChart, serviceConfigured, serviceForChart } from './dashboard-services'
 import { getBoundaries } from './boundaries'
 
 // The transitional database backs the Catalogs, Access to Credit and DevOps
@@ -497,7 +497,7 @@ export function createElysiaApp(prefix = '/api') {
           farmerType: (query.farmerType as string) || 'all',
         }
 
-        const chartNames = Object.keys(CHART_QUERIES)
+        const chartNames = defaultChartNames()
         const convertedFilters = await convertPcodsToIds(filters)
         const chartPromises = chartNames.map(chartName => executeChartQuery(chartName, filters, convertedFilters))
         const chartResults = await Promise.all(chartPromises)
@@ -625,7 +625,7 @@ export function createElysiaApp(prefix = '/api') {
       }
 
       const requestedCharts = (query.charts as string | undefined)?.split(',').filter(Boolean)
-      const targetCharts = requestedCharts && requestedCharts.length > 0 ? requestedCharts : Object.keys(CHART_QUERIES)
+      const targetCharts = requestedCharts && requestedCharts.length > 0 ? requestedCharts : defaultChartNames()
 
       const convertedFilters = await convertFiltersFor(targetCharts, filters)
       const resultsArray = await Promise.all(targetCharts.map(chartId => executeChartQuery(chartId, filters as any, convertedFilters)))

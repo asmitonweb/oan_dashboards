@@ -44,6 +44,21 @@ spec:
             {{- end }}
             - name: DASHBOARD_CACHE_TTL_SECONDS
               value: {{ .Values.cacheTtlSeconds | quote }}
+            - name: MASTER_DATA_URL
+              value: {{ .Values.masterData.url | quote }}
+            {{- if .Values.dashboardApiAuth.enabled }}
+            - name: DASHBOARD_API_AUTH
+              value: client-credentials
+            - name: OIDC_TOKEN_URL
+              value: {{ required "dashboardApiAuth.tokenUrl is required when dashboardApiAuth.enabled" .Values.dashboardApiAuth.tokenUrl | quote }}
+            - name: DASHBOARD_CLIENT_ID
+              value: {{ .Values.dashboardApiAuth.clientId | quote }}
+            - name: DASHBOARD_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.dashboardApiAuth.clientSecret.name }}
+                  key: {{ .Values.dashboardApiAuth.clientSecret.key }}
+            {{- end }}
             {{- range $name, $value := .Values.env }}
             - name: {{ $name }}
               value: {{ tpl (toString $value) $ | quote }}
