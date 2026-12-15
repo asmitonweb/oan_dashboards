@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test server",
     "db:setup": "./scripts/setup-local.sh",
     "db:seed": "node scripts/seed-local-db.js",
     "db:catalog": "./scripts/load-catalog-data.sh",

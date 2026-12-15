@@ -15,6 +15,7 @@
 import { LRUCache } from 'lru-cache'
 import type { ChartFilters } from '@/lib/chart-queries'
 import { generateCacheKey } from './cache'
+import { serviceTokens } from './service-token'
 
 type FilterName = keyof ChartFilters
 
@@ -88,6 +89,32 @@ function serviceUrl(service: DashboardService): string | undefined {
   return value ? value.replace(/\/$/, '') : undefined
 }
 
+/**
+ * GET a chart, with this gateway's client-credentials token when
+ * DASHBOARD_API_AUTH=client-credentials. A 401 drops the token and retries once
+ * with a fresh one (revoked, or keys rotated).
+ */
+export async function fetchChart(service: DashboardService, url: string): Promise<Response> {
+  const tokens = serviceTokens(service.id)
+  const get = async () => {
+    const headers: Record<string, string> = { Accept: 'application/json' }
+    if (tokens) headers.Authorization = `Bearer ${await tokens.token()}`
+    return fetch(url, { headers, cache: 'no-store' })
+  }
+  let res = await get()
+  if (res.status === 401 && tokens) {
+    tokens.invalidate()
+    res = await get()
+  }
+  return res
+}
+
+function authHint(status: number): string {
+  if (status === 401) return ' (token missing or rejected: set DASHBOARD_API_AUTH=client-credentials and check the realm the dashboard service trusts)'
+  if (status === 403) return ' (the gateway client lacks the dashboard service role charts:read)'
+  return ''
+}
+
 const createCache = () => new LRUCache<string, Rows, FetchContext>({
   max: 1000,
   ttl: DASHBOARD_CACHE_TTL_MS,
@@ -105,9 +132,9 @@ const createCache = () => new LRUCache<string, Rows, FetchContext>({
       if (!base) {
         throw new Error(`${service.urlEnv} is not set`)
       }
-      const res = await fetch(`${base}/api/v1/charts/${chartName}${query ? `?${query}` : ''}`, { cache: 'no-store' })
+      const res = await fetchChart(service, `${base}/api/v1/charts/${chartName}${query ? `?${query}` : ''}`)
       if (!res.ok) {
-        throw new Error(`returned ${res.status}`)
+        throw new Error(`returned ${res.status}${authHint(res.status)}`)
       }
       return (await res.json()) as Rows
     } catch (error) {
@@ -132,6 +159,14 @@ export function serviceConfigured(id: string): boolean {
 }
 
 /** The service that serves a chart, if any. Charts without one run local SQL. */
+/**
+ * The charts to request when a caller names none: every chart a configured
+ * service serves, so no unserved (dead) chart ID is ever requested.
+ */
+export function defaultChartNames(): string[] {
+  return DASHBOARD_SERVICES.filter(service => serviceUrl(service)).flatMap(service => [...service.charts])
+}
+
 export function serviceForChart(chartName: string): DashboardService | undefined {
   return SERVICE_BY_CHART.get(chartName)
 }
